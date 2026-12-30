@@ -1,37 +1,65 @@
-# Go Template
+# Moongate
 
-A deterministic, CI-ready Go repository template using [mise](https://mise.jdx.dev/) for toolchain management and [hk](https://hk.jdx.dev/) for quality checks and Git hooks.
+![Glowing blue moongates across a moonlit pixel-art landscape](assets/moongate.webp)
 
-## Start a repository from this template
+Moongate is a CLI for managing repository inventories in a team's [home repository](https://www.aihero.dev/the-home-repo-pattern). It checks local workspace configuration and inventories, and helps discover and manage Git worktrees. It is an independent project, not a replacement for a team's home repository.
 
-1. Create a repository from `kejne/go-template` on GitHub.
-2. Change the `module` path in `go.mod` to the new repository path.
-3. Rename or replace `cmd/app`.
-4. Review and adapt `AGENTS.md` for the project.
-5. Install tools and hooks:
+## Install
 
-   ```sh
-   mise install
-   hk install
-   ```
+```sh
+go install github.com/smedijan/moongate/cmd/moongate@latest
+moongate --help
+```
 
-6. Run the canonical local check:
+## Configuration
 
-   ```sh
-   hk check
-   ```
+Moongate searches upwards from the current directory for `.config/local.yaml`, or uses the path in `MOONGATE_CONFIG`. For example:
 
-The GitHub Actions workflow runs `hk check --all`. The pre-push hook additionally runs `gosec` and `govulncheck`. Commits are required to use conventional commit messages.
+```yaml
+version: 1
+workspaces:
+  - name: team
+    root: ~/git/team
+    inventory: inventory
+    github_account: example-user
+```
 
-## Included files
+The workspace root must exist. With a config in `.config/`, relative inventory paths are resolved from its parent directory. For a config elsewhere, use an absolute or `~/` inventory path. Inventory may be a YAML file or a directory of YAML files:
 
-- `mise.toml` pins the Go toolchain and quality/security tools.
-- `hk.pkl` defines formatting, vetting, linting, tests, module-tidy, workflow, and security checks.
-- `AGENTS.md` gives coding agents the repository rules, Go layout, TDD guidance, and strict approval-test policy.
-- `BOOTSTRAP_PROMPT.md` is a reusable prompt for bootstrapping the same baseline in another repository.
-- `.github/workflows/ci.yml` runs the checks in CI with pinned actions.
-- `.github/dependabot.yml` keeps GitHub Actions dependencies current.
+```yaml
+area: Tools
+organizations:
+  - path: github.com/example
+    description: Shared tools
+    repositories:
+      - name: example-repo
+        description: An example repository
+```
+
+Organization paths are relative to the workspace root; repository names are relative to their organization. Inventory records can optionally specify a `path`, `group`, and `evidence`.
+
+```sh
+moongate check inventory
+moongate check --json
+moongate worktree list --repo /path/to/repository
+moongate worktree clean --help
+```
+
+Checks are read-only; worktree cleanup is a separate command. Some worktree checks use GitHub CLI authentication and network access. Review cleanup candidates before removing anything.
+
+## Development
+
+Install [mise](https://mise.jdx.dev/), then run:
+
+```sh
+mise install
+mise exec -- hk install
+mise exec -- hk check --all
+mise exec -- hk run pre-push
+```
+
+The last command includes security checks. CI runs the standard checks.
 
 ## License
 
-MIT
+GPL-3.0-only; see [LICENSE](LICENSE).

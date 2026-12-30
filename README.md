@@ -60,6 +60,3 @@ mise exec -- hk run pre-push
 
 The last command includes security checks. CI runs the standard checks.
 
-## License
-
-GPL-3.0-only; see [LICENSE](LICENSE).
